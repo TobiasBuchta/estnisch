@@ -1,2 +1,4 @@
 Karteikarten zum Ausdrucken (A4, beidseitig, lange Kante spiegeln).
-Die Adresse .../estnisch/karten steht gedruckt im Buch: Ordner karten und Repository-Namen nicht umbenennen.
+Unter .../estnisch/karten wählt man Variante (mit oder ohne Grammatikformen) und Themen; das PDF entsteht im Browser.
+Die Adresse steht gedruckt im Buch: Ordner karten und Repository-Namen nicht umbenennen.
+Verwendet: pdf-lib und fontkit (MIT), Schrift Manrope (OFL).

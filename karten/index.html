@@ -1,11 +1,114 @@
 <!doctype html>
 <html lang="de">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Karteikarten</title>
-<!-- Weiterleitungsziel: bei Bedarf hier (dreimal) ändern, committen, pushen. Die Adresse dieser Seite steht im Buch. -->
-<meta http-equiv="refresh" content="0; url=../karteikarten.pdf">
-<script>location.replace("../karteikarten.pdf")</script>
-<p><a href="../karteikarten.pdf">Karteikarten als PDF öffnen</a></p>
+<title>Karteikarten – Meine ersten 1000 Wörter Estnisch</title>
+<!-- Diese Adresse (…/estnisch/karten/) steht als QR-Code im Buch: Ordner und Repository nicht umbenennen.
+     Soll die Seite später woanders liegen, hier durch eine Weiterleitung ersetzen. -->
+<style>
+@font-face{font-family:Manrope;src:url(../schriften/Manrope-500.ttf);font-weight:500}
+@font-face{font-family:Manrope;src:url(../schriften/Manrope-700.ttf);font-weight:700}
+*{box-sizing:border-box}
+body{margin:0;font-family:Manrope,system-ui,sans-serif;font-weight:500;color:#22303C;background:#FBF8F1;line-height:1.45}
+main{max-width:34rem;margin:0 auto;padding:1.2rem 1rem 8rem}
+h1{font-size:1.6rem;margin:.4rem 0 .2rem}h2{font-size:1.05rem;margin:1.6rem 0 .5rem}
+p{margin:.3rem 0;color:#5F6B74}
+.box{background:#fff;border-radius:.8rem;padding:.3rem .9rem;margin:.5rem 0}
+label{display:flex;gap:.7rem;align-items:center;padding:.55rem 0;cursor:pointer}
+input{width:1.15rem;height:1.15rem;accent-color:#285A78;flex:none}
+details summary{display:flex;gap:.7rem;align-items:center;padding:.55rem 0;cursor:pointer;list-style:none;font-weight:700}
+details summary::-webkit-details-marker{display:none}
+details summary .pfeil{margin-left:auto;color:#77828B;font-weight:500;font-size:.9rem}
+details .unter{padding-left:1.85rem;border-top:1px solid #eee}
+.knopf{font:inherit;font-weight:700;border:0;border-radius:2rem;padding:.45rem .9rem;background:#E6EDF1;color:#285A78;cursor:pointer}
+.fertig{display:block;text-decoration:none;color:#285A78;font-weight:700;padding:.55rem 0}
+footer{position:fixed;left:0;right:0;bottom:0;background:#fff;box-shadow:0 -2px 12px #0001;padding:.7rem 1rem calc(.7rem + env(safe-area-inset-bottom))}
+footer div{max-width:32rem;margin:0 auto;display:flex;gap:.8rem;align-items:center;justify-content:space-between}
+#los{background:#285A78;color:#fff;font-size:1.05rem;padding:.7rem 1.4rem}
+#los:disabled{opacity:.45}
+#zahl{font-size:.92rem;color:#5F6B74}
+</style>
+</head>
+<body>
+<main>
+<h1>Karteikarten</h1>
+<p>Meine ersten 1000 Wörter Estnisch: Wähle aus, was du lernen möchtest, und lade deine Karten als PDF.</p>
+
+<h2>Variante</h2>
+<div class="box">
+<label><input type="radio" name="formen" value="0" checked> Nur die Wörter</label>
+<label><input type="radio" name="formen" value="1"> Mit Grammatikformen</label>
+<label><input type="checkbox" id="saetze" checked> Beispielsätze</label>
+<label><input type="checkbox" id="spruch" checked> Sprichwörter</label>
+</div>
+
+<h2>Themen</h2>
+<p><button class="knopf" id="alle">Alle</button> <button class="knopf" id="keine">Keine</button></p>
+<div id="themen">Lädt …</div>
+
+<h2>Drucken</h2>
+<p>A4, beidseitig, „an der langen Kante spiegeln“, Größe „100 % / Tatsächliche Größe“. Die Karten sind 70 × 49,5 mm groß, die Linien auf der Vorderseite sind Schnittlinien.</p>
+
+<h2>Alles auf einmal</h2>
+<div class="box">
+<a class="fertig" href="../karteikarten.pdf">Alle Karten (PDF)</a>
+<a class="fertig" href="../karteikarten-grammatik.pdf">Alle Karten mit Grammatikformen (PDF)</a>
+</div>
+</main>
+<footer><div><span id="zahl"></span><button class="knopf" id="los" disabled>PDF erstellen</button></div></footer>
+
+<script src="../lib/pdf-lib.min.js"></script>
+<script src="../lib/fontkit.umd.min.js"></script>
+<script src="pdf.js"></script>
+<script>
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+let daten;
+const el = (tag, attr = {}, ...kinder) => { const e = Object.assign(document.createElement(tag), attr); e.append(...kinder); return e; };
+
+function auswahl() {
+  const an = new Set($$('.th:checked').map(i => +i.value));
+  return daten.karten.filter(k => k.th.some(t => an.has(t))
+    && ($('#saetze').checked || k.a !== 'Beispielsatz') && ($('#spruch').checked || k.a !== 'Sprichwort'));
+}
+function zaehlen() {
+  $$('#themen details').forEach(d => {
+    const alle = [...d.querySelectorAll('.th')], n = alle.filter(i => i.checked).length, kopf = d.querySelector('.br');
+    kopf.checked = n === alle.length; kopf.indeterminate = n > 0 && n < alle.length;
+    d.querySelector('.pfeil').textContent = n + ' / ' + alle.length + ' ▾';
+  });
+  const n = auswahl().length;
+  $('#zahl').textContent = n + ' Karten · ' + Math.ceil(n / 18) + ' Blätter';
+  $('#los').disabled = !n;
+}
+fetch('karten.json').then(r => r.json()).then(d => {
+  daten = d;
+  $('#themen').textContent = '';
+  for (const b of d.bereiche) {
+    const kopf = el('input', { type: 'checkbox', className: 'br', checked: true });
+    kopf.addEventListener('click', e => { e.stopPropagation(); box.querySelectorAll('.th').forEach(i => i.checked = kopf.checked); zaehlen(); });
+    const unter = el('div', { className: 'unter' }, ...b.themen.map(t => el('label', {}, el('input', { type: 'checkbox', className: 'th', value: t.id, checked: true }), t.name)));
+    const box = el('details', { className: 'box' }, el('summary', {}, kopf, b.name, el('span', { className: 'pfeil' })), unter);
+    $('#themen').append(box);
+  }
+  zaehlen();
+}).catch(() => $('#themen').textContent = 'Die Themen konnten nicht geladen werden. Unten gibt es alle Karten als fertiges PDF.');
+
+document.addEventListener('change', () => daten && zaehlen());
+$('#alle').onclick = () => { $$('.th').forEach(i => i.checked = true); zaehlen(); };
+$('#keine').onclick = () => { $$('.th').forEach(i => i.checked = false); zaehlen(); };
+$('#los').onclick = async () => {
+  const k = $('#los'); k.disabled = true; k.textContent = 'Wird erstellt …';
+  try {
+    const schriften = {};
+    for (const g of [500, 600, 700]) schriften[g] = await (await fetch(`../schriften/Manrope-${g}.ttf`)).arrayBuffer();
+    const bytes = await Karteikarten.bauen(daten, auswahl(), $('[name=formen]:checked').value === '1', PDFLib, fontkit, schriften);
+    const a = el('a', { href: URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' })), download: 'karteikarten.pdf' });
+    document.body.append(a); a.click(); a.remove();
+  } catch (e) { alert('Das PDF konnte nicht erstellt werden: ' + e.message); }
+  k.textContent = 'PDF erstellen'; k.disabled = false;
+};
+</script>
+</body>
 </html>
