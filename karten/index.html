@@ -29,10 +29,25 @@ footer div{max-width:32rem;margin:0 auto;display:flex;gap:.8rem;align-items:cent
 #los{background:#285A78;color:#fff;font-size:1.05rem;padding:.7rem 1.4rem}
 #los:disabled{opacity:.45}
 #zahl{font-size:.92rem;color:#5F6B74}
+[hidden]{display:none!important}
+#tor{max-width:22rem;margin:0 auto;padding:3rem 1rem;text-align:center}
+#tor img{width:9rem}
+#tor input{width:100%;height:auto;font:inherit;font-size:1.05rem;text-align:center;padding:.7rem;border:1px solid #cfd6da;border-radius:2rem;margin:.6rem 0}
+#tor .knopf{background:#285A78;color:#fff;padding:.7rem 1.6rem}
+#falsch{color:#B5533C;font-weight:700}
 </style>
 </head>
 <body>
-<main>
+<form id="tor">
+<img src="../bilder/flughoernchen.png" alt="Ein Flughörnchen winkt">
+<h1>Tere!</h1>
+<p>Das Passwort steht im Buch neben dem QR-Code.</p>
+<input type="text" id="passwort" aria-label="Passwort" placeholder="Passwort" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false">
+<p id="falsch" hidden>Das war es noch nicht. Schau noch mal ins Buch.</p>
+<p><button class="knopf">Los geht’s</button></p>
+</form>
+
+<main hidden>
 <h1>Karteikarten</h1>
 <p>Meine ersten 1000 Wörter Estnisch: Wähle aus, was du lernen möchtest, und lade deine Karten als PDF.</p>
 
@@ -51,18 +66,22 @@ footer div{max-width:32rem;margin:0 auto;display:flex;gap:.8rem;align-items:cent
 <h2>Drucken</h2>
 <p>A4, beidseitig, „an der langen Kante spiegeln“, Größe „100 % / Tatsächliche Größe“. Die Karten sind 70 × 49,5 mm groß, die Linien auf der Vorderseite sind Schnittlinien.</p>
 
-<h2>Alles auf einmal</h2>
-<div class="box">
-<a class="fertig" href="../karteikarten.pdf">Alle Karten (PDF)</a>
-<a class="fertig" href="../karteikarten-grammatik.pdf">Alle Karten mit Grammatikformen (PDF)</a>
-</div>
 </main>
-<footer><div><span id="zahl"></span><button class="knopf" id="los" disabled>PDF erstellen</button></div></footer>
+<footer hidden><div><span id="zahl"></span><button class="knopf" id="los" disabled>PDF erstellen</button></div></footer>
 
 <script src="../lib/pdf-lib.min.js"></script>
 <script src="../lib/fontkit.umd.min.js"></script>
 <script src="pdf.js"></script>
 <script>
+// Nur ein kleines Extra für Leser:innen des Buchs, kein echter Schutz (die Seite ist öffentlich).
+const oeffnen = () => { document.querySelector('#tor').hidden = true; document.querySelectorAll('main, footer').forEach(e => e.hidden = false); };
+try { if (localStorage.getItem('karten') === 'offen') oeffnen(); } catch (e) {}
+document.querySelector('#tor').onsubmit = e => {
+  e.preventDefault();
+  if (document.querySelector('#passwort').value.trim().toLowerCase() !== 'lendorav') { document.querySelector('#falsch').hidden = false; return; }
+  try { localStorage.setItem('karten', 'offen'); } catch (e) {}
+  oeffnen();
+};
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 let daten;
 const el = (tag, attr = {}, ...kinder) => { const e = Object.assign(document.createElement(tag), attr); e.append(...kinder); return e; };
@@ -93,7 +112,7 @@ fetch('karten.json').then(r => r.json()).then(d => {
     $('#themen').append(box);
   }
   zaehlen();
-}).catch(() => $('#themen').textContent = 'Die Themen konnten nicht geladen werden. Unten gibt es alle Karten als fertiges PDF.');
+}).catch(() => $('#themen').textContent = 'Die Themen konnten nicht geladen werden. Bitte lade die Seite neu.');
 
 document.addEventListener('change', () => daten && zaehlen());
 $('#alle').onclick = () => { $$('.th').forEach(i => i.checked = true); zaehlen(); };
